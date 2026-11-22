@@ -7,6 +7,7 @@ class Article(models.Model):
     text = models.TextField(verbose_name='Текст')
     published_at = models.DateTimeField(verbose_name='Дата публикации')
     image = models.ImageField(null=True, blank=True, verbose_name='Изображение',)
+    tags = models.ManyToManyField('Tag', through='Scope', related_name='articles')
 
     class Meta:
         verbose_name = 'Статья'
@@ -14,3 +15,30 @@ class Article(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Tag(models.Model):
+    name = models.CharField(max_length=64, unique=True, verbose_name='Название')
+
+    class Meta:
+        verbose_name = 'Раздел'
+        verbose_name_plural = 'Разделы'
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class Scope(models.Model):
+    article = models.ForeignKey(Article, on_delete=models.CASCADE, related_name='scopes')
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name='scopes')
+    is_main = models.BooleanField(default=False, verbose_name='Основной раздел')
+
+    class Meta:
+        verbose_name = 'Раздел статьи'
+        verbose_name_plural = 'Разделы статьи'
+        ordering = ['-is_main', 'tag__name']
+        constraints = [models.UniqueConstraint(fields=['article', 'tag'], name='unique_article_tag')]
+
+    def __str__(self):
+        return f'{self.article}: {self.tag}'
